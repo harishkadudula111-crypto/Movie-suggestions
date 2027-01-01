@@ -32,7 +32,7 @@ input{flex:1;min-width:0}.top{display:flex;justify-content:space-between;gap:12p
   <button id="savekeys" type="button">Save keys</button>
 </div>
 <div class="row" id="tabs"></div>
-<div class="row"><input id="q" type="search" placeholder="Search movies…" aria-label="Search movies"></div>
+<div class="row"><input id="q" type="search" placeholder="Search movies (try multiple words)…" aria-label="Search movies"></div>
 <div id="list" aria-live="polite"></div>
 <div class="row" id="more"></div>
 <form class="row" id="add">
@@ -141,30 +141,142 @@ function normT(m){
 }
 const GENMAP={28:"Action",12:"Adventure",16:"Animation",35:"Comedy",80:"Crime",99:"Documentary",18:"Drama",10751:"Family",14:"Fantasy",36:"History",27:"Horror",10402:"Music",9648:"Mystery",10749:"Romance",878:"Sci-Fi",53:"Thriller",10752:"War",37:"Western"};
 
-async function getList(page){
-  const q=$("#q").value.trim();
-  if(TKEY()){
-    let url;
-    if(q){
-      url="https://api.themoviedb.org/3/search/movie?api_key="+TKEY()+"&query="+encodeURIComponent(q)+"&include_adult=false&page="+page;
-    }else{
-      url="https://api.themoviedb.org/3/discover/movie?api_key="+TKEY()+"&sort_by=popularity.desc&vote_count.gte=100&page="+page;
+function buildSearchQueries(raw){
+  const words = raw.toLowerCase()
+    .replace(/[^\p{L}\p{N}\s'-]/gu, " ")
+    .split(/\s+/)
+    .map(w => w.trim())
+    .filter(Boolean);
+
+  const unique = [];
+  const add = q => {
+    q = q.trim().replace(/\s+/g, " ");
+    if(q && !unique.some(x => x.toLowerCase() === q.toLowerCase())) unique.push(q);
+  };
+
+  // Search the complete phrase first, then each word.
+  add(raw);
+  words.forEach(add);
+
+  // Add every two-word combination, including non-adjacent words.
+  for(let i=0; i<words.length; i++){
+    for(let j=i+1; j<words.length; j++){
+      add(words[i] + " " + words[j]);
     }
-    const d=await j(url);
-    return d.results.map(normT);
   }
-  if(OKEY()&&q){
-    const d=await j("https://www.omdbapi.com/?apikey="+OKEY()+"&s="+encodeURIComponent(q)+"&type=movie&page="+page);
-    if(d.Response==="False")return[];
-    return d.Search.map(m=>({
+
+  // Keep API usage bounded for long search strings.
+  return unique.slice(0, 10);
+}
+
+function scoreMovie(movie, words, phrase){
+  const title = (movie.title || "").toLowerCase();
+  const original = (movie.original_title || "").toLowerCase();
+  const haystack = title + " " + original;
+  let score = 0;
+
+  if(title === phrase || original === phrase) score += 100;
+  if(title.includes(phrase) || original.includes(phrase)) score += 45;
+
+  const matched = words.filter(w => haystack.includes(w));
+  score += matched.length * 18;
+  if(words.length && matched.length === words.length) score += 35;
+
+  // Use popularity and votes only as tie-breakers, not as the main relevance signal.
+  score += Math.min(Number(movie.popularity) || 0, 100) * 0.03;
+  score += Math.min(Number(movie.vote_count) || 0, 1000) * 0.002;
+  return score;
+}
+
+async function getList(page){
+  const q = $("#q").value.trim();
+
+  if(TKEY()){
+    const base = "https://api.themoviedb.org/3/";
+    if(!q){
+      const url = base + "discover/movie?api_key=" + TKEY() +
+        "&sort_by=popularity.desc&vote_count.gte=100&page=" + page;
+      const d = await j(url);
+      return d.results.map(normT);
+    }
+
+    const words = [...new Set(q.toLowerCase()
+      .replace(/[^\p{L}\p{N}\s'-]/gu, " ")
+      .split(/\s+/).filter(Boolean))];
+    const queries = buildSearchQueries(q);
+
+    // Run phrase, single-word and word-pair searches together.
+    const batches = await Promise.all(queries.map(async term => {
+      const url = base + "search/movie?api_key=" + TKEY() +
+        "&query=" + encodeURIComponent(term) +
+        "&include_adult=false&page=" + page;
+      try{
+        const data = await j(url);
+        return data.results || [];
+      }catch(e){
+        return [];
+      }
+    }));
+
+    const byId = new Map();
+    batches.flat().forEach(movie => {
+      if(!movie || !movie.id) return;
+      const previous = byId.get(movie.id);
+      if(!previous || (movie.vote_count || 0) > (previous.vote_count || 0)){
+        byId.set(movie.id, movie);
+      }
+    });
+
+    const phrase = q.toLowerCase().replace(/\s+/g, " ").trim();
+    return [...byId.values()]
+      .map(movie => ({movie, score:scoreMovie(movie, words, phrase)}))
+      .sort((a,b) => b.score-a.score)
+      .map(x => normT(x.movie));
+  }
+
+  if(OKEY() && q){
+    const queries = buildSearchQueries(q);
+    const batches = await Promise.all(queries.map(async term => {
+      const url = "https://www.omdbapi.com/?apikey=" + OKEY() +
+        "&s=" + encodeURIComponent(term) + "&type=movie&page=" + page;
+      try{
+        const data = await j(url);
+        return data.Response === "False" ? [] : (data.Search || []);
+      }catch(e){
+        return [];
+      }
+    }));
+
+    const byId = new Map();
+    batches.flat().forEach(m => {
+      if(m && m.imdbID && !byId.has(m.imdbID)) byId.set(m.imdbID,m);
+    });
+
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    return [...byId.values()].map(m => {
+      const title = (m.Title || "").toLowerCase();
+      const matches = words.filter(w => title.includes(w)).length;
+      const exact = title === q.toLowerCase() ? 100 : 0;
+      return {m,score:exact + matches*20};
+    }).sort((a,b)=>b.score-a.score).map(({m})=>({
       id:"o"+m.imdbID,t:m.Title,y:(m.Year||"").slice(0,4),g:"",r:"",d:"",
       poster:m.Poster&&m.Poster!=="N/A"?m.Poster:"",imdb:m.imdbID
     }));
   }
+
   if(q){
-    const term=q.toLowerCase();
-    return BASE.filter(m=>(m.t+" "+m.y+" "+m.l+" "+m.g+" "+m.d).toLowerCase().includes(term));
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    return BASE.map(m => {
+      const title = m.t.toLowerCase();
+      const searchable = (m.t+" "+m.y+" "+m.l+" "+m.g+" "+m.d).toLowerCase();
+      const matched = words.filter(w => searchable.includes(w)).length;
+      const titleMatches = words.filter(w => title.includes(w)).length;
+      return {m,score:titleMatches*25+matched*8};
+    }).filter(x=>x.score>0)
+      .sort((a,b)=>b.score-a.score)
+      .map(x=>x.m);
   }
+
   return BASE;
 }
 
