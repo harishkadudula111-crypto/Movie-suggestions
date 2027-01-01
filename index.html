@@ -30,13 +30,15 @@ async function search(){const term=$('#q').value.trim(),n=++seq;found=[];
 if(term.length<2){msg='Type at least 2 characters.';return draw()}
 msg='Searching…';
 const STOP=['a','an','the','of','in','on','and','with','about','movie','movies','film','films'];
-const words=term.toLowerCase().split(/\s+/).filter(w=>w&&!STOP.includes(w));
+const words=[...new Set(term.toLowerCase().split(/[^\p{L}\p{M}\p{N}-]+/u))].filter(w=>w.length>1&&!STOP.includes(w));
 if(!words.length){msg='Add a keyword.';return draw()}
 // each word is checked in description, then genre, then title
-const rank=list=>list.map(m=>{let hits=0,score=0;for(const w of words){const i=[m.d,m.g,m.t].findIndex(f=>(f||'').toLowerCase().includes(w));if(i>=0){hits++;score+=3-i}}return{m,hits,score}}).filter(x=>x.hits).sort((x,y)=>y.hits-x.hits||y.score-x.score).map(x=>x.m);
+// so 'investigation' also finds 'investigates'
+const stem=w=>w.length>6?w.replace(/(ations?|ating|ates?|ators?|ing|s)$/,''):w;
+const rank=list=>list.map(m=>{let hits=0,score=0;for(const w of words){const i=[m.d,m.g,m.t].findIndex(f=>(f||'').toLowerCase().includes(stem(w)));if(i>=0){hits++;score+=3-i}}return{m,hits,score}}).filter(x=>x.hits).sort((x,y)=>y.hits-x.hits||y.score-x.score).map(x=>x.m);
 const local=LOCAL.map(m=>({id:'local-'+m.t,t:m.t,g:m.g,d:m.d,meta:[m.y,m.g,m.l,m.min+' min'].join(' • ')}));
 found=rank(local).slice(0,10);draw();
-try{const replies=await Promise.all(words.slice(0,4).map(async w=>{const r=await fetch('https://itunes.apple.com/search?media=all&limit=200&term='+encodeURIComponent(w));if(!r.ok)throw 0;return(await r.json()).results}));if(n!=seq)return;
+try{const replies=await Promise.all(words.slice(0,8).map(async w=>{const r=await fetch('https://itunes.apple.com/search?media=all&limit=200&term='+encodeURIComponent(w));if(!r.ok)throw 0;return(await r.json()).results}));if(n!=seq)return;
 const byId=new Map(replies.flat().filter(m=>m.kind=='feature-movie').map(m=>[m.trackId,m]));
 const live=[...byId.values()].map(m=>({id:m.trackId,t:m.trackName||'',g:m.primaryGenreName||'',d:m.longDescription||m.shortDescription||'',url:m.trackViewUrl,img:(m.artworkUrl100||'').replace('100x100bb','200x300bb'),meta:[(m.releaseDate||'').slice(0,4),m.primaryGenreName,m.contentAdvisoryRating,m.trackTimeMillis&&Math.round(m.trackTimeMillis/60000)+' min'].filter(Boolean).join(' • ')}));
 const titles=new Set(live.map(m=>m.t.toLowerCase()));
