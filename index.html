@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Reel Pick — TMDB + OMDb</title>
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;
---bg:#0f172a;--card:#1e293b;--ink:#f8fafc;--mute:#94a3b8;--go:#38bdf8;--on:#0f172a}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;--bg:#0f172a;--card:#1e293b;--ink:#f8fafc;--mute:#94a3b8;--go:#38bdf8;--on:#0f172a}
 @media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f3f5fb;--card:#fff;--ink:#17203b;--mute:#59627d;--go:#b0245a;--on:#fff}}
 :root[data-theme=light]{color-scheme:light;--bg:#f3f5fb;--card:#fff;--ink:#17203b;--mute:#59627d;--go:#b0245a;--on:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:16px}
@@ -14,7 +13,7 @@ h1{margin:0 0 12px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 button,input,select{font:inherit;min-height:44px;border-radius:22px;border:1px solid #334155;background:var(--card);color:var(--ink);padding:6px 14px}
 button{cursor:pointer}[aria-pressed=true]{background:var(--go);color:var(--on)}
 .m{background:var(--card);border:1px solid #334155;border-radius:12px;padding:14px;margin-bottom:10px}
-.m small{display:block;color:var(--mute);margin-bottom:8px}.m button{background:var(--bg);margin-right:8px}.m button[aria-pressed=true]{background:var(--go);color:var(--on)}
+.m small{display:block;color:var(--mute);margin-bottom:8px}.m button{background:var(--bg);margin:8px 8px 0 0}.m button[aria-pressed=true]{background:var(--go);color:var(--on)}
 input{flex:1;min-width:0}.top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .star{color:#fbbf24;background:var(--bg);border-radius:6px;padding:2px 8px;white-space:nowrap}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tags span{background:var(--bg);color:#7dd3fc;border-radius:6px;padding:2px 8px;font-size:.75rem}
@@ -33,79 +32,158 @@ input{flex:1;min-width:0}.top{display:flex;justify-content:space-between;gap:12p
   <button id="savekeys" type="button">Save keys</button>
 </div>
 <div class="row" id="tabs"></div>
-<div class="row"><input id="q" type="search" placeholder="Search TMDB / OMDb…" aria-label="Search movies"></div>
-<div class="row" id="cats"></div>
+<div class="row"><input id="q" type="search" placeholder="Search movies…" aria-label="Search movies"></div>
 <div id="list" aria-live="polite"></div>
 <div class="row" id="more"></div>
-<form class="row" id="add"><input id="t" placeholder="Add your own movie" aria-label="Movie title" required><select id="g" aria-label="Genre"></select><button>Add</button></form>
-<p class="note">Keys stay in your browser only. Free keys: TMDB at themoviedb.org → Settings → API; OMDb at omdbapi.com. Without keys the built-in catalogue is used.</p>
-</main><script>
+<form class="row" id="add">
+  <input id="t" placeholder="Add your own movie" aria-label="Movie title" required>
+  <select id="g" aria-label="Genre"></select>
+  <button>Add</button>
+</form>
+<p class="note">API keys stay in your browser only. Free keys: TMDB at themoviedb.org → Settings → API; OMDb at omdbapi.com. Without keys, the built-in catalogue is used.</p>
+</main>
+<script>
 "use strict";
-const BASE=[{"t": "Rangasthalam", "y": 2018, "l": "Telugu", "g": "Drama, Period, Action", "r": "8.2", "min": 179, "d": "A hearing-impaired village mechanic and his elder brother get pulled into a ruthless local power struggle against a corrupt panchayat president."}, {"t": "Jersey", "y": 2019, "l": "Telugu", "g": "Sports, Drama", "r": "8.5", "min": 157, "d": "A former first-class cricketer in his mid-thirties returns to the pitch to fulfill his young son's wish for an Indian team jersey."}, {"t": "Eega", "y": 2012, "l": "Telugu", "g": "Fantasy, Action, Comedy", "r": "7.7", "min": 134, "d": "After a benevolent artisan is murdered by a scheming tycoon, he is reincarnated as a housefly determined to protect the woman he loves."}, {"t": "Inception", "y": 2010, "l": "English", "g": "Sci-Fi, Thriller, Action", "r": "8.8", "min": 148, "d": "A skilled extractor who steals secrets from within the subconscious is offered a chance to erase his criminal record by planting an idea instead."}, {"t": "Arrival", "y": 2016, "l": "English", "g": "Sci-Fi, Drama, Mystery", "r": "7.9", "min": 116, "d": "A linguist is recruited by the military to decode the language of extraterrestrial craft hovering over Earth before global panic escalates."}, {"t": "Spider-Man: Into the Spider-Verse", "y": 2018, "l": "English", "g": "Animation, Action, Adventure", "r": "8.4", "min": 117, "d": "Brooklyn teenager Miles Morales becomes his universe's Spider-Man and teams up with counterparts from alternate dimensions to stop a collider crisis."}, {"t": "Spirited Away", "y": 2001, "l": "Japanese", "g": "Animation, Fantasy, Adventure", "r": "8.6", "min": 125, "d": "While moving to a new town, a sullen ten-year-old girl wanders into a spirit bathhouse and must work to free her transformed parents."}, {"t": "Parasite", "y": 2019, "l": "Korean", "g": "Thriller, Drama, Dark Comedy", "r": "8.5", "min": 132, "d": "Members of an unemployed family gradually infiltrate a wealthy household, setting off an unpredictable chain of class collisions."}, {"t": "The Martian", "y": 2015, "l": "English", "g": "Sci-Fi, Adventure, Drama", "r": "8.0", "min": 144, "d": "Stranded on Mars after a storm and presumed dead, a botanist-astronaut relies on engineering, crops, and grit to survive until rescue."}, {"t": "Knives Out", "y": 2019, "l": "English", "g": "Mystery, Crime, Comedy", "r": "7.9", "min": 130, "d": "An eccentric southern detective investigates the suspicious death of a wealthy crime novelist whose dysfunctional relatives are all suspects."}, {"t": "Lagaan", "y": 2001, "l": "Hindi", "g": "Sports, Drama", "d": "Villagers stake their taxes on a cricket match against British officers."}, {"t": "Andhadhun", "y": 2018, "l": "Hindi", "g": "Crime, Thriller, Dark Comedy", "d": "A pianist who pretends to be blind gets tangled in a murder."}, {"t": "Vikram Vedha", "y": 2017, "l": "Tamil", "g": "Crime, Thriller, Action", "d": "A police officer hunting a gangster is drawn into stories that blur right and wrong."}, {"t": "Soorarai Pottru", "y": 2020, "l": "Tamil", "g": "Drama", "d": "A man from a village fights to start a low-cost airline."}, {"t": "Drishyam", "y": 2013, "l": "Malayalam", "g": "Crime, Thriller, Drama", "d": "A father shields his family from a police investigation after a death."}, {"t": "Kumbalangi Nights", "y": 2019, "l": "Malayalam", "g": "Drama, Comedy", "d": "Four brothers in a fishing village learn to become a family."}, {"t": "Kantara", "y": 2022, "l": "Kannada", "g": "Action, Thriller, Drama", "d": "A village's spiritual traditions collide with forest officials and a landlord."}, {"t": "Pather Panchali", "y": 1955, "l": "Bengali", "g": "Drama", "d": "A boy and his sister grow up in a poor rural family."}, {"t": "Sairat", "y": 2016, "l": "Marathi", "g": "Romance, Drama", "d": "Two young lovers from different castes run from family violence."}, {"t": "Angrej", "y": 2015, "l": "Punjabi", "g": "Romance, Comedy", "d": "A love story in rural Punjab before independence."}, {"t": "Am\u00e9lie", "y": 2001, "l": "French", "g": "Romance, Comedy", "d": "A shy Paris waitress secretly changes the lives of people around her."}, {"t": "The Intouchables", "y": 2011, "l": "French", "g": "Comedy, Drama", "d": "A wealthy paralysed man and his new carer form an unlikely friendship."}, {"t": "Pan's Labyrinth", "y": 2006, "l": "Spanish", "g": "Fantasy, Drama", "d": "A girl in postwar Spain escapes into a dark fairy tale."}, {"t": "The Secret in Their Eyes", "y": 2009, "l": "Spanish", "g": "Crime, Mystery", "d": "A retired investigator returns to an unsolved murder case."}, {"t": "The Lives of Others", "y": 2006, "l": "German", "g": "Drama, Thriller", "d": "A secret police officer spying on a writer begins to protect him."}, {"t": "Cinema Paradiso", "y": 1988, "l": "Italian", "g": "Drama", "d": "A filmmaker remembers his childhood friendship with a projectionist."}, {"t": "Crouching Tiger, Hidden Dragon", "y": 2000, "l": "Mandarin", "g": "Action, Fantasy, Romance", "d": "Warriors pursue a stolen sword and forbidden love."}, {"t": "Infernal Affairs", "y": 2002, "l": "Cantonese", "g": "Crime, Thriller", "d": "A police mole and a gang mole race to expose each other."}, {"t": "Seven Samurai", "y": 1954, "l": "Japanese", "g": "Action, Drama", "d": "Samurai defend a farming village from bandits."}, {"t": "Train to Busan", "y": 2016, "l": "Korean", "g": "Horror, Action", "d": "Passengers fight to survive a zombie outbreak on a train."}, {"t": "City of God", "y": 2002, "l": "Portuguese", "g": "Crime, Drama", "d": "A young photographer grows up amid gang wars in Rio."}, {"t": "A Separation", "y": 2011, "l": "Persian", "g": "Drama", "d": "A couple's separation leads to a bitter legal dispute."}, {"t": "Miracle in Cell No. 7", "y": 2019, "l": "Turkish", "g": "Drama", "d": "A father with a learning disability is wrongly jailed and longs for his daughter."}, {"t": "Stalker", "y": 1979, "l": "Russian", "g": "Sci-Fi, Drama", "d": "A guide leads two men into a forbidden zone said to grant wishes."}, {"t": "Let the Right One In", "y": 2008, "l": "Swedish", "g": "Horror, Drama", "d": "A bullied boy befriends a mysterious child who is a vampire."}, {"t": "The Hunt", "y": 2012, "l": "Danish", "g": "Drama", "d": "A teacher's life unravels after a false accusation."}, {"t": "Bad Genius", "y": 2017, "l": "Thai", "g": "Thriller, Crime", "d": "A top student runs an exam-cheating scheme."}, {"t": "Capernaum", "y": 2018, "l": "Arabic", "g": "Drama", "d": "A boy in Beirut sues his parents for bringing him into a hard life."}];
+
+const BASE = [
+{"t":"Rangasthalam","y":2018,"l":"Telugu","g":"Drama, Period, Action","r":"8.2","min":179,"d":"A hearing-impaired village mechanic and his elder brother get pulled into a ruthless local power struggle against a corrupt panchayat president."},
+{"t":"Jersey","y":2019,"l":"Telugu","g":"Sports, Drama","r":"8.5","min":157,"d":"A former first-class cricketer in his mid-thirties returns to the pitch to fulfill his young son's wish for an Indian team jersey."},
+{"t":"Eega","y":2012,"l":"Telugu","g":"Fantasy, Action, Comedy","r":"7.7","min":134,"d":"After a benevolent artisan is murdered by a scheming tycoon, he is reincarnated as a housefly determined to protect the woman he loves."},
+{"t":"Inception","y":2010,"l":"English","g":"Sci-Fi, Thriller, Action","r":"8.8","min":148,"d":"A skilled extractor who steals secrets from within the subconscious is offered a chance to erase his criminal record by planting an idea instead."},
+{"t":"Arrival","y":2016,"l":"English","g":"Sci-Fi, Drama, Mystery","r":"7.9","min":116,"d":"A linguist is recruited by the military to decode the language of extraterrestrial craft hovering over Earth before global panic escalates."},
+{"t":"Spider-Man: Into the Spider-Verse","y":2018,"l":"English","g":"Animation, Action, Adventure","r":"8.4","min":117,"d":"Brooklyn teenager Miles Morales becomes his universe's Spider-Man and teams up with counterparts from alternate dimensions to stop a collider crisis."},
+{"t":"Spirited Away","y":2001,"l":"Japanese","g":"Animation, Fantasy, Adventure","r":"8.6","min":125,"d":"While moving to a new town, a sullen ten-year-old girl wanders into a spirit bathhouse and must work to free her transformed parents."},
+{"t":"Parasite","y":2019,"l":"Korean","g":"Thriller, Drama, Dark Comedy","r":"8.5","min":132,"d":"Members of an unemployed family gradually infiltrate a wealthy household, setting off an unpredictable chain of class collisions."},
+{"t":"The Martian","y":2015,"l":"English","g":"Sci-Fi, Adventure, Drama","r":"8.0","min":144,"d":"Stranded on Mars after a storm and presumed dead, a botanist-astronaut relies on engineering, crops, and grit to survive until rescue."},
+{"t":"Knives Out","y":2019,"l":"English","g":"Mystery, Crime, Comedy","r":"7.9","min":130,"d":"An eccentric southern detective investigates the suspicious death of a wealthy crime novelist whose dysfunctional relatives are all suspects."},
+{"t":"Lagaan","y":2001,"l":"Hindi","g":"Sports, Drama","d":"Villagers stake their taxes on a cricket match against British officers."},
+{"t":"Andhadhun","y":2018,"l":"Hindi","g":"Crime, Thriller, Dark Comedy","d":"A pianist who pretends to be blind gets tangled in a murder."},
+{"t":"Vikram Vedha","y":2017,"l":"Tamil","g":"Crime, Thriller, Action","d":"A police officer hunting a gangster is drawn into stories that blur right and wrong."},
+{"t":"Soorarai Pottru","y":2020,"l":"Tamil","g":"Drama","d":"A man from a village fights to start a low-cost airline."},
+{"t":"Drishyam","y":2013,"l":"Malayalam","g":"Crime, Thriller, Drama","d":"A father shields his family from a police investigation after a death."},
+{"t":"Kumbalangi Nights","y":2019,"l":"Malayalam","g":"Drama, Comedy","d":"Four brothers in a fishing village learn to become a family."},
+{"t":"Kantara","y":2022,"l":"Kannada","g":"Action, Thriller, Drama","d":"A village's spiritual traditions collide with forest officials and a landlord."},
+{"t":"Pather Panchali","y":1955,"l":"Bengali","g":"Drama","d":"A boy and his sister grow up in a poor rural family."},
+{"t":"Sairat","y":2016,"l":"Marathi","g":"Romance, Drama","d":"Two young lovers from different castes run from family violence."},
+{"t":"Angrej","y":2015,"l":"Punjabi","g":"Romance, Comedy","d":"A love story in rural Punjab before independence."},
+{"t":"Amélie","y":2001,"l":"French","g":"Romance, Comedy","d":"A shy Paris waitress secretly changes the lives of people around her."},
+{"t":"The Intouchables","y":2011,"l":"French","g":"Comedy, Drama","d":"A wealthy paralysed man and his new carer form an unlikely friendship."},
+{"t":"Pan's Labyrinth","y":2006,"l":"Spanish","g":"Fantasy, Drama","d":"A girl in postwar Spain escapes into a dark fairy tale."},
+{"t":"The Secret in Their Eyes","y":2009,"l":"Spanish","g":"Crime, Mystery","d":"A retired investigator returns to an unsolved murder case."},
+{"t":"The Lives of Others","y":2006,"l":"German","g":"Drama, Thriller","d":"A secret police officer spying on a writer begins to protect him."},
+{"t":"Cinema Paradiso","y":1988,"l":"Italian","g":"Drama","d":"A filmmaker remembers his childhood friendship with a projectionist."},
+{"t":"Crouching Tiger, Hidden Dragon","y":2000,"l":"Mandarin","g":"Action, Fantasy, Romance","d":"Warriors pursue a stolen sword and forbidden love."},
+{"t":"Infernal Affairs","y":2002,"l":"Cantonese","g":"Crime, Thriller","d":"A police mole and a gang mole race to expose each other."},
+{"t":"Seven Samurai","y":1954,"l":"Japanese","g":"Action, Drama","d":"Samurai defend a farming village from bandits."},
+{"t":"Train to Busan","y":2016,"l":"Korean","g":"Horror, Action","d":"Passengers fight to survive a zombie outbreak on a train."},
+{"t":"City of God","y":2002,"l":"Portuguese","g":"Crime, Drama","d":"A young photographer grows up amid gang wars in Rio."},
+{"t":"A Separation","y":2011,"l":"Persian","g":"Drama","d":"A couple's separation leads to a bitter legal dispute."},
+{"t":"Miracle in Cell No. 7","y":2019,"l":"Turkish","g":"Drama","d":"A father with a learning disability is wrongly jailed and longs for his daughter."},
+{"t":"Stalker","y":1979,"l":"Russian","g":"Sci-Fi, Drama","d":"A guide leads two men into a forbidden zone said to grant wishes."},
+{"t":"Let the Right One In","y":2008,"l":"Swedish","g":"Horror, Drama","d":"A bullied boy befriends a mysterious child who is a vampire."},
+{"t":"The Hunt","y":2012,"l":"Danish","g":"Drama","d":"A teacher's life unravels after a false accusation."},
+{"t":"Bad Genius","y":2017,"l":"Thai","g":"Thriller, Crime","d":"A top student runs an exam-cheating scheme."},
+{"t":"Capernaum","y":2018,"l":"Arabic","g":"Drama","d":"A boy in Beirut sues his parents for bringing him into a hard life."}
+];
 BASE.forEach((m,i)=>m.id="b"+i);
 
 const FALLGEN=["Action","Adventure","Animation","Comedy","Crime","Documentary","Drama","Fantasy","History","Horror","Music","Mystery","Romance","Sci-Fi","Thriller","War","Western"];
-const FALLMAP={28:"Action",12:"Adventure",16:"Animation",35:"Comedy",80:"Crime",99:"Documentary",18:"Drama",10751:"Family",14:"Fantasy",36:"History",27:"Horror",10402:"Music",9648:"Mystery",10749:"Romance",878:"Sci-Fi",53:"Thriller",10752:"War",37:"Western"};
-
 let s={seen:{},later:{},own:[],cache:{}};
 try{Object.assign(s,JSON.parse(localStorage.getItem("reelpick2"))||{})}catch(e){}
-// migrate old storage (keyed by title) to ids
-try{const old=JSON.parse(localStorage.getItem("reelpick"));
-if(old){BASE.forEach(m=>{if(old.seen&&old.seen[m.t])s.seen[m.id]=1;if(old.later&&old.later[m.t])s.later[m.id]=1});
-if(old.own)old.own.forEach(o=>{const id="u"+o.t;if(!s.own.some(x=>x.id===id))s.own.push({id:id,t:o.t,g:o.g||"Drama"})})}}catch(e){}
+try{
+  const old=JSON.parse(localStorage.getItem("reelpick"));
+  if(old){
+    BASE.forEach(m=>{
+      if(old.seen&&old.seen[m.t])s.seen[m.id]=1;
+      if(old.later&&old.later[m.t])s.later[m.id]=1;
+    });
+    if(old.own)old.own.forEach(o=>{
+      const id="u"+o.t;
+      if(!s.own.some(x=>x.id===id))s.own.push({id,t:o.t,g:o.g||"Drama"});
+    });
+  }
+}catch(e){}
 
-let tab="Suggest",cat="All",mix=0,pages=1,L=[],GENID={},GENNAME={};
+let tab="Suggest",mix=0,pages=1,L=[];
 const $=q=>document.querySelector(q);
 const save=()=>{try{localStorage.setItem("reelpick2",JSON.stringify(s))}catch(e){}};
-const TKEY=()=>localStorage.getItem("tmdb_key")||"",OKEY=()=>localStorage.getItem("omdb_key")||"";
+const TKEY=()=>localStorage.getItem("tmdb_key")||"";
+const OKEY=()=>localStorage.getItem("omdb_key")||"";
 async function j(url){const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
-const all=()=>{const map=new Map(BASE.map(m=>[m.id,m]));Object.values(s.cache).forEach(m=>map.set(m.id,m));s.own.forEach(m=>map.set(m.id,m));return [...map.values()]};
+const all=()=>{
+  const map=new Map(BASE.map(m=>[m.id,m]));
+  Object.values(s.cache).forEach(m=>map.set(m.id,m));
+  s.own.forEach(m=>map.set(m.id,m));
+  return [...map.values()];
+};
 const byId=id=>all().find(m=>m.id===id);
-(function(){const ids=new Set(all().map(m=>m.id));for(const k in s.seen)if(!ids.has(k))delete s.seen[k];for(const k in s.later)if(!ids.has(k))delete s.later[k];save()})();
+(function(){
+  const ids=new Set(all().map(m=>m.id));
+  for(const k in s.seen)if(!ids.has(k))delete s.seen[k];
+  for(const k in s.later)if(!ids.has(k))delete s.later[k];
+  save();
+})();
 
-const btn=(text,on,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=text;b.setAttribute("aria-pressed",on);b.onclick=fn;return b};
+const btn=(text,on,fn)=>{
+  const b=document.createElement("button");
+  b.type="button";b.textContent=text;b.setAttribute("aria-pressed",on);b.onclick=fn;
+  return b;
+};
 
-function normT(m){return{id:"t"+m.id,t:m.title,y:(m.release_date||"").slice(0,4),
-g:(m.genre_ids||[]).map(i=>GENNAME[i]||FALLMAP[i]).filter(Boolean).join(", "),
-r:m.vote_average?m.vote_average.toFixed(1):"",d:m.overview||"",
-poster:m.poster_path?"https://image.tmdb.org/t/p/w92"+m.poster_path:"",imdb:m.imdb_id||""}}
-
-async function loadGenres(){
-  GENID={};GENNAME={};
-  if(TKEY()){try{const g=await j("https://api.themoviedb.org/3/genre/movie/list?api_key="+TKEY());
-  g.genres.forEach(x=>{GENID[x.name]=x.id;GENNAME[x.id]=x.name})}catch(e){}}
-  if(!Object.keys(GENID).length)FALLGEN.forEach((n,i)=>GENID[n]=1000+i);
+function normT(m){
+  return{
+    id:"t"+m.id,t:m.title,y:(m.release_date||"").slice(0,4),
+    g:(m.genre_ids||[]).map(i=>GENMAP[i]).filter(Boolean).join(", "),
+    r:m.vote_average?m.vote_average.toFixed(1):"",d:m.overview||"",
+    poster:m.poster_path?"https://image.tmdb.org/t/p/w92"+m.poster_path:"",
+    imdb:m.imdb_id||""
+  };
 }
+const GENMAP={28:"Action",12:"Adventure",16:"Animation",35:"Comedy",80:"Crime",99:"Documentary",18:"Drama",10751:"Family",14:"Fantasy",36:"History",27:"Horror",10402:"Music",9648:"Mystery",10749:"Romance",878:"Sci-Fi",53:"Thriller",10752:"War",37:"Western"};
 
 async function getList(page){
   const q=$("#q").value.trim();
   if(TKEY()){
     let url;
-    if(q)url="https://api.themoviedb.org/3/search/movie?api_key="+TKEY()+"&query="+encodeURIComponent(q)+"&include_adult=false&page="+page;
-    else url="https://api.themoviedb.org/3/discover/movie?api_key="+TKEY()+"&sort_by=popularity.desc&vote_count.gte=100&page="+page+(GENID[cat]&&cat!=="All"?"&with_genres="+GENID[cat]:"");
-    const d=await j(url);return d.results.map(normT);
+    if(q){
+      url="https://api.themoviedb.org/3/search/movie?api_key="+TKEY()+"&query="+encodeURIComponent(q)+"&include_adult=false&page="+page;
+    }else{
+      url="https://api.themoviedb.org/3/discover/movie?api_key="+TKEY()+"&sort_by=popularity.desc&vote_count.gte=100&page="+page;
+    }
+    const d=await j(url);
+    return d.results.map(normT);
   }
   if(OKEY()&&q){
     const d=await j("https://www.omdbapi.com/?apikey="+OKEY()+"&s="+encodeURIComponent(q)+"&type=movie&page="+page);
     if(d.Response==="False")return[];
-    return d.Search.map(m=>({id:"o"+m.imdbID,t:m.Title,y:(m.Year||"").slice(0,4),g:"",r:"",d:"",poster:m.Poster&&m.Poster!=="N/A"?m.Poster:"",imdb:m.imdbID}));
+    return d.Search.map(m=>({
+      id:"o"+m.imdbID,t:m.Title,y:(m.Year||"").slice(0,4),g:"",r:"",d:"",
+      poster:m.Poster&&m.Poster!=="N/A"?m.Poster:"",imdb:m.imdbID
+    }));
+  }
+  if(q){
+    const term=q.toLowerCase();
+    return BASE.filter(m=>(m.t+" "+m.y+" "+m.l+" "+m.g+" "+m.d).toLowerCase().includes(term));
   }
   return BASE;
 }
 
 async function load(){
-  if($("#q").value.trim())cat="All";
   $("#list").textContent="Loading…";
-  try{L=await getList(1);pages=1;mix=0;render();}
-  catch(e){$("#list").textContent="Couldn't reach the movie API ("+e.message+"). Check your API key or network.";}
+  try{
+    L=await getList(1);pages=1;mix=0;render();
+  }catch(e){
+    $("#list").textContent="Couldn't reach the movie API ("+e.message+"). Check your API key or network.";
+  }
 }
-
-function renderCats(){$("#cats").replaceChildren(...["All",...Object.keys(GENID)].map(n=>btn(n,cat===n,()=>{cat=n;load()})))}
 
 function cardEl(m){
   const d=document.createElement("div");d.className="m";
   const row=document.createElement("div");row.className="mrow";
-  if(m.poster){const img=document.createElement("img");img.src=m.poster;img.alt="";img.loading="lazy";img.onerror=()=>img.remove();row.append(img)}
+  if(m.poster){
+    const img=document.createElement("img");img.src=m.poster;img.alt="";img.loading="lazy";
+    img.onerror=()=>img.remove();row.append(img);
+  }
   const body=document.createElement("div");body.className="body";
   const h=document.createElement("div");h.className="top";
   const name=document.createElement("b");name.textContent=m.t;h.append(name);
@@ -113,7 +191,9 @@ function cardEl(m){
   const i=document.createElement("small");i.textContent=[m.y,m.l,m.min?m.min+" min":""].filter(Boolean).join(" • ");
   const p=document.createElement("p");p.textContent=m.d||"";
   const tags=document.createElement("div");tags.className="tags";
-  (m.g||"").split(", ").filter(Boolean).forEach(x=>{const c=document.createElement("span");c.textContent=x;tags.append(c)});
+  (m.g||"").split(", ").filter(Boolean).forEach(x=>{
+    const c=document.createElement("span");c.textContent=x;tags.append(c);
+  });
   body.append(h,i,p,tags,
     btn("✓ Watched",!!s.seen[m.id],()=>mark("seen","later",m.id)),
     btn("＋ Unwatched",!!s.later[m.id],()=>mark("later","seen",m.id)));
@@ -124,16 +204,21 @@ function patch(el,m){
   const r=el.querySelector(".star");if(r&&m.r)r.textContent="★ "+m.r;
   const p=el.querySelector("p");if(p&&m.d)p.textContent=m.d;
   const tags=el.querySelector(".tags");
-  if(tags&&m.g&&!tags.children.length)m.g.split(", ").forEach(x=>{const c=document.createElement("span");c.textContent=x;tags.append(c)});
-  if(m.poster&&!el.querySelector("img")){const img=document.createElement("img");img.src=m.poster;img.alt="";el.querySelector(".mrow").prepend(img)}
+  if(tags&&m.g&&!tags.children.length)m.g.split(", ").forEach(x=>{
+    const c=document.createElement("span");c.textContent=x;tags.append(c);
+  });
+  if(m.poster&&!el.querySelector("img")){
+    const img=document.createElement("img");img.src=m.poster;img.alt="";
+    el.querySelector(".mrow").prepend(img);
+  }
 }
 
-// OMDb lazy enrichment: plots + IMDb ratings + posters for cards missing them
 async function enrich(m,el){
   if((m.d&&m.r)||!OKEY())return;
   try{
-    let d=m.imdb?await j("https://www.omdbapi.com/?apikey="+OKEY()+"&i="+m.imdb)
-                :await j("https://www.omdbapi.com/?apikey="+OKEY()+"&t="+encodeURIComponent(m.t)+"&y="+m.y);
+    const d=m.imdb
+      ?await j("https://www.omdbapi.com/?apikey="+OKEY()+"&i="+m.imdb)
+      :await j("https://www.omdbapi.com/?apikey="+OKEY()+"&t="+encodeURIComponent(m.t)+"&y="+m.y);
     if(d&&d.Response!=="False"){
       if(!m.d&&d.Plot&&d.Plot!=="N/A")m.d=d.Plot;
       if(!m.r&&d.imdbRating&&d.imdbRating!=="N/A")m.r=d.imdbRating;
@@ -147,47 +232,58 @@ async function enrich(m,el){
 }
 
 function render(){
-  $("#tabs").replaceChildren(...["Suggest","Unwatched","Watched"].map(n=>btn(n,tab===n,()=>{tab=n;mix=0;render()})));
-  renderCats();
+  $("#tabs").replaceChildren(...["Suggest","Unwatched","Watched"].map(n=>
+    btn(n,tab===n,()=>{tab=n;mix=0;render();})
+  ));
   let l;
   if(tab==="Watched")l=all().filter(m=>s.seen[m.id]);
   else if(tab==="Unwatched")l=all().filter(m=>s.later[m.id]);
-  else{l=L.filter(m=>!s.seen[m.id]&&!s.later[m.id]);
-    if(l.length>3)l=[0,1,2].map(i=>l[(mix*3+i)%l.length]);}
+  else l=L.filter(m=>!s.seen[m.id]&&!s.later[m.id]).slice(mix*10,mix*10+10);
+
   $("#list").replaceChildren();
-  if(!l.length)$("#list").textContent=tab==="Suggest"?"Nothing found. Try another search or genre.":"Nothing here yet.";
-  else l.forEach(m=>{const el=cardEl(m);$("#list").append(el);enrich(m,el)});
+  if(!l.length){
+    $("#list").textContent=tab==="Suggest"?"Nothing found. Try another search.":"Nothing here yet.";
+  }else{
+    l.forEach(m=>{const el=cardEl(m);$("#list").append(el);enrich(m,el);});
+  }
   $("#more").replaceChildren();
-  if(tab==="Suggest"&&L.length>3)$("#more").append(btn("↻ More",false,more));
+  if(tab==="Suggest"&&L.length>10){
+    $("#more").append(btn("↻ More movies",false,more));
+  }
 }
 
 async function more(){
   mix++;
-  if(mix*3>=L.length&&TKEY()&&pages<500){
-    try{const extra=await getList(pages+1);if(extra.length){pages++;L=L.concat(extra)}else mix=0}
-    catch(e){mix=0}
+  if(mix*10>=L.length&&TKEY()&&pages<500){
+    try{
+      const extra=await getList(pages+1);
+      if(extra.length){pages++;L=L.concat(extra);}
+    }catch(e){mix--;}
   }
   render();
 }
 
-function mark(a,b,id){
-  if(s[a][id])delete s[a][id];
-  else{s[a][id]=1;delete s[b][id];const m=byId(id);if(m)s.cache[id]=m}
-  save();render();
-}
-
 let tm;
-$("#q").addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(load,400)});
-$("#savekeys").onclick=()=>{localStorage.setItem("tmdb_key",$("#tk").value.trim());localStorage.setItem("omdb_key",$("#ok").value.trim());cat="All";loadGenres().then(load)};
+$("#q").addEventListener("input",()=>{
+  clearTimeout(tm);
+  tm=setTimeout(load,400);
+});
+$("#savekeys").onclick=()=>{
+  localStorage.setItem("tmdb_key",$("#tk").value.trim());
+  localStorage.setItem("omdb_key",$("#ok").value.trim());
+  load();
+};
 $("#g").append(...FALLGEN.map(g=>new Option(g)));
 $("#add").onsubmit=e=>{
   e.preventDefault();
   const t=$("#t").value.trim();if(!t)return;
   let m=s.own.find(x=>x.t.toLowerCase()===t.toLowerCase());
-  if(!m){m={id:"u"+t,t:t,g:$("#g").value};s.own.unshift(m)}
+  if(!m){m={id:"u"+t,t,g:$("#g").value};s.own.unshift(m);}
   s.later[m.id]=1;delete s.seen[m.id];s.cache[m.id]=m;
   $("#t").value="";tab="Unwatched";save();render();
 };
 $("#tk").value=TKEY();$("#ok").value=OKEY();
-loadGenres().then(load);
-</script></body></html>
+load();
+</script>
+</body>
+</html>
