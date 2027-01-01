@@ -6,10 +6,13 @@
 </style></head><body><main>
 <h1>Live Movie Suggestions</h1>
 <div class="row" id="tabs"></div>
-<div class="row"><input id="q" type="search" placeholder="e.g. Inception, Baahubali" aria-label="Movie title or keyword"></div>
+<div class="row"><input id="q" type="search" placeholder="Title or genre, e.g. Batman, comedy" aria-label="Movie title or keyword"></div>
 <div id="out" aria-live="polite"></div>
 <small>Results and artwork from the iTunes Store.</small>
 </main><script>
+const LOCAL=[{"t": "Rangasthalam", "y": 2018, "l": "Telugu", "g": "Drama, Period, Action", "r": "8.2", "min": 179, "d": "A hearing-impaired village mechanic and his elder brother get pulled into a ruthless local power struggle against a corrupt panchayat president."}, {"t": "Jersey", "y": 2019, "l": "Telugu", "g": "Sports, Drama", "r": "8.5", "min": 157, "d": "A former first-class cricketer in his mid-thirties returns to the pitch to fulfill his young son's wish for an Indian team jersey."}, {"t": "Eega", "y": 2012, "l": "Telugu", "g": "Fantasy, Action, Comedy", "r": "7.7", "min": 134, "d": "After a benevolent artisan is murdered by a scheming tycoon, he is reincarnated as a housefly determined to protect the woman he loves."}, {"t": "Inception", "y": 2010, "l": "English", "g": "Sci-Fi, Thriller, Action", "r": "8.8", "min": 148, "d": "A skilled extractor who steals secrets from within the subconscious is offered a chance to erase his criminal record by planting an idea instead."}, {"t": "Arrival", "y": 2016, "l": "English", "g": "Sci-Fi, Drama, Mystery", "r": "7.9", "min": 116, "d": "A linguist is recruited by the military to decode the language of extraterrestrial craft hovering over Earth before global panic escalates."}, {"t": "Spider-Man: Into the Spider-Verse", "y": 2018, "l": "English", "g": "Animation, Action, Adventure", "r": "8.4", "min": 117, "d": "Brooklyn teenager Miles Morales becomes his universe's Spider-Man and teams up with counterparts from alternate dimensions to stop a collider crisis."}, {"t": "Spirited Away", "y": 2001, "l": "Japanese", "g": "Animation, Fantasy, Adventure", "r": "8.6", "min": 125, "d": "While moving to a new town, a sullen ten-year-old girl wanders into a spirit bathhouse and must work to free her transformed parents."}, {"t": "Parasite", "y": 2019, "l": "Korean", "g": "Thriller, Drama, Dark Comedy", "r": "8.5", "min": 132, "d": "Members of an unemployed family gradually infiltrate a wealthy household, setting off an unpredictable chain of class collisions."}, {"t": "The Martian", "y": 2015, "l": "English", "g": "Sci-Fi, Adventure, Drama", "r": "8.0", "min": 144, "d": "Stranded on Mars after a storm and presumed dead, a botanist-astronaut relies on engineering, crops, and grit to survive until rescue."}, {"t": "Knives Out", "y": 2019, "l": "English", "g": "Mystery, Crime, Comedy", "r": "7.9", "min": 130, "d": "An eccentric southern detective investigates the suspicious death of a wealthy crime novelist whose dysfunctional relatives are all suspects."}];
+const GENRES=['action','adventure','animation','comedy','crime','documentary','drama','fantasy','horror','mystery','romance','sci-fi','sports','thriller','family','period'];
+const hit=(words,t,g)=>words.every(w=>(t+' '+g).toLowerCase().includes(w));
 let s={seen:{},later:{}};try{Object.assign(s,JSON.parse(localStorage.getItem('livemovies')))}catch(e){}
 let tab='Search',found=[],msg='Type a movie name.',timer,seq=0;
 const $=q=>document.querySelector(q),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
@@ -25,10 +28,14 @@ const list=tab=='Search'?found:Object.values(tab=='Watched'?s.seen:s.later);
 $('#out').replaceChildren(...list.map(card));if(!list.length)$('#out').textContent=tab=='Search'?msg:'Nothing here yet.'}
 async function search(){const term=$('#q').value.trim(),n=++seq;found=[];
 if(term.length<2){msg='Type at least 2 characters.';return draw()}
-msg='Searching…';draw();
-try{const r=await fetch('https://itunes.apple.com/search?media=all&limit=200&term='+encodeURIComponent(term));if(!r.ok)throw 0;const j=await r.json();if(n!=seq)return;
-found=j.results.filter(m=>m.kind=='feature-movie').slice(0,12).map(m=>({id:m.trackId,t:m.trackName,url:m.trackViewUrl,img:(m.artworkUrl100||'').replace('100x100bb','200x300bb'),d:(m.shortDescription||m.longDescription||'').slice(0,180),meta:[(m.releaseDate||'').slice(0,4),m.primaryGenreName,m.contentAdvisoryRating,m.trackTimeMillis&&Math.round(m.trackTimeMillis/60000)+' min'].filter(Boolean).join(' • ')}));
-msg='No movies found. Try the exact title.'}catch(e){if(n!=seq)return;msg='Couldn’t load results. Check your connection.'}
+msg='Searching…';
+const words=term.toLowerCase().split(/\s+/),rest=words.filter(w=>!GENRES.includes(w));
+const local=LOCAL.filter(m=>hit(words,m.t,m.g)).map(m=>({id:'local-'+m.t,t:m.t,d:m.d,meta:[m.y,m.g,m.l,m.min+' min'].join(' • ')}));
+found=local;draw();
+try{const r=await fetch('https://itunes.apple.com/search?media=all&limit=200&term='+encodeURIComponent((rest.length?rest:words).join(' ')));if(!r.ok)throw 0;const j=await r.json();if(n!=seq)return;
+const live=j.results.filter(m=>m.kind=='feature-movie'&&hit(words,m.trackName||'',m.primaryGenreName||'')).map(m=>({id:m.trackId,t:m.trackName,url:m.trackViewUrl,img:(m.artworkUrl100||'').replace('100x100bb','200x300bb'),d:(m.shortDescription||m.longDescription||'').slice(0,180),meta:[(m.releaseDate||'').slice(0,4),m.primaryGenreName,m.contentAdvisoryRating,m.trackTimeMillis&&Math.round(m.trackTimeMillis/60000)+' min'].filter(Boolean).join(' • ')}));
+found=[...live,...local.filter(l=>!live.some(m=>m.t.toLowerCase()==l.t.toLowerCase()))].slice(0,10);
+msg='No movies found. Try another title or genre.'}catch(e){if(n!=seq)return;msg='Couldn’t load results. Check your connection.'}
 draw()}
 $('#q').oninput=()=>{clearTimeout(timer);timer=setTimeout(search,400)};
 draw();
