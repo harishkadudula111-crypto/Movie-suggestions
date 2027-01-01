@@ -1,10 +1,10 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Reel Pick — TMDB + OMDb</title>
-<style>
+&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"&gt;
+&lt;title&gt;Reel Pick — TMDB + OMDb&lt;/title&gt;
+&lt;style&gt;
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;--bg:#0f172a;--card:#1e293b;--ink:#f8fafc;--mute:#94a3b8;--go:#38bdf8;--on:#0f172a}
 @media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f3f5fb;--card:#fff;--ink:#17203b;--mute:#59627d;--go:#b0245a;--on:#fff}}
 :root[data-theme=light]{color-scheme:light;--bg:#f3f5fb;--card:#fff;--ink:#17203b;--mute:#59627d;--go:#b0245a;--on:#fff}
@@ -21,28 +21,44 @@ input{flex:1;min-width:0}.top{display:flex;justify-content:space-between;gap:12p
 .body{flex:1;min-width:0}.body p{margin:6px 0;font-size:.95rem}
 #keys{background:var(--card);border:1px solid #334155;border-radius:12px;padding:12px;align-items:center}
 #keys input{min-width:170px}
+.lang-dd{position:relative;flex:0 0 auto}
+.lang-dd summary{list-style:none;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:6px;border-radius:22px;border:1px solid #334155;background:var(--card);color:var(--ink);padding:6px 14px;user-select:none}
+.lang-dd summary::-webkit-details-marker{display:none}
+.lang-dd summary::after{content:"▾";font-size:.8em;color:var(--mute)}
+.lang-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:180px;background:var(--card);border:1px solid #334155;border-radius:12px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.lang-opt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.lang-opt:hover{background:var(--bg)}
+.lang-opt input{flex:0 0 auto;min-height:auto;width:16px;height:16px;margin:0;accent-color:var(--go)}
+.lang-actions{border-top:1px solid #334155;margin-top:6px;padding-top:6px;display:flex;justify-content:flex-end}
+.lang-actions button{min-height:32px;padding:2px 10px;font-size:.85rem;border-radius:16px}
 .note{color:var(--mute);font-size:.9rem}
-</style>
-</head>
-<body><main>
-<h1>🎬 Movie Suggestions</h1>
-<div class="row" id="keys">
-  <input id="tk" placeholder="TMDB API key" autocomplete="off" aria-label="TMDB API key">
-  <input id="ok" placeholder="OMDb API key (optional)" autocomplete="off" aria-label="OMDb API key">
-  <button id="savekeys" type="button">Save keys</button>
-</div>
-<div class="row" id="tabs"></div>
-<div class="row"><input id="q" type="search" placeholder="Search movies (try multiple words)…" aria-label="Search movies"></div>
-<div id="list" aria-live="polite"></div>
-<div class="row" id="more"></div>
-<form class="row" id="add">
-  <input id="t" placeholder="Add your own movie" aria-label="Movie title" required>
-  <select id="g" aria-label="Genre"></select>
-  <button>Add</button>
-</form>
-<p class="note">API keys stay in your browser only. Free keys: TMDB at themoviedb.org → Settings → API; OMDb at omdbapi.com. Without keys, the built-in catalogue is used.</p>
-</main>
-<script>
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;&lt;main&gt;
+&lt;h1&gt;🎬 Movie Suggestions&lt;/h1&gt;
+&lt;div class="row" id="keys"&gt;
+  &lt;input id="tk" placeholder="TMDB API key" autocomplete="off" aria-label="TMDB API key"&gt;
+  &lt;input id="ok" placeholder="OMDb API key (optional)" autocomplete="off" aria-label="OMDb API key"&gt;
+  &lt;button id="savekeys" type="button"&gt;Save keys&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class="row" id="tabs"&gt;&lt;/div&gt;
+&lt;div class="row"&gt;
+  &lt;input id="q" type="search" placeholder="Search by title, plot, theme, or genre…" aria-label="Search movies"&gt;
+  &lt;details class="lang-dd" id="lang-dd"&gt;
+    &lt;summary id="lang-label" aria-label="Filter languages"&gt;All languages&lt;/summary&gt;
+    &lt;div class="lang-panel" id="lang-panel" role="group" aria-label="Select languages"&gt;&lt;/div&gt;
+  &lt;/details&gt;
+&lt;/div&gt;
+&lt;div id="list" aria-live="polite"&gt;&lt;/div&gt;
+&lt;div class="row" id="more"&gt;&lt;/div&gt;
+&lt;form class="row" id="add"&gt;
+  &lt;input id="t" placeholder="Add a movie you've watched" aria-label="Movie title" required&gt;
+  &lt;select id="g" aria-label="Genre"&gt;&lt;/select&gt;
+  &lt;button&gt;Add&lt;/button&gt;
+&lt;/form&gt;
+&lt;p class="note"&gt;API keys stay in your browser only. Free keys: TMDB at themoviedb.org → Settings → API; OMDb at omdbapi.com. Without keys, the built-in catalogue is used.&lt;/p&gt;
+&lt;/main&gt;
+&lt;script&gt;
 "use strict";
 
 const BASE = [
@@ -85,7 +101,46 @@ const BASE = [
 {"t":"Bad Genius","y":2017,"l":"Thai","g":"Thriller, Crime","d":"A top student runs an exam-cheating scheme."},
 {"t":"Capernaum","y":2018,"l":"Arabic","g":"Drama","d":"A boy in Beirut sues his parents for bringing him into a hard life."}
 ];
-BASE.forEach((m,i)=>m.id="b"+i);
+BASE.forEach((m,i)=&gt;m.id="b"+i);
+
+const LANG_CODE = {
+  Telugu: "te",
+  Hindi: "hi",
+  Tamil: "ta",
+  Malayalam: "ml",
+  Kannada: "kn",
+  English: "en"
+};
+
+const CODE_LANG = Object.fromEntries(
+  Object.entries(LANG_CODE).map(([name, code]) =&gt; [code, name])
+);
+
+const STOP_WORDS = new Set([
+  "a","an","the","and","or","of","to","in","on","for","with","at","by","from",
+  "is","are","was","were","be","been","that","this","it","as","about","movie",
+  "movies","film","films","like","show","me","some","find","good","best"
+]);
+
+const THEME_CLUSTERS = [
+  ["revenge","vengeance","payback","retribution","murder","killed","betrayal","reincarnated","protect"],
+  ["sports","cricket","match","pitch","athlete","player","team","jersey","underdog","competition"],
+  ["scifi","sci-fi","space","alien","extraterrestrial","mars","astronaut","future","dream","subconscious","dimension","multiverse","collider","zone"],
+  ["thriller","suspense","twist","tense","mystery","whodunit","unsolved","clues","investigation","detective","investigate","suspicious"],
+  ["crime","gang","gangster","police","cop","officer","mole","mafia","smuggling","corruption","corrupt","scheme","heist","fraud","cheating"],
+  ["family","father","son","daughter","brother","brothers","sister","parents","relatives","household","home","bond","separation"],
+  ["village","rural","farming","farm","local","panchayat","tradition","spiritual","forest","landlord","taxes"],
+  ["love","romance","romantic","lover","lovers","relationship","forbidden","affair","heart","shy"],
+  ["comedy","funny","humor","humour","dark comedy","satire","eccentric","lighthearted","laugh"],
+  ["fantasy","magic","magical","spirit","bathhouse","fairy","tale","supernatural","myth","reincarnation","housefly"],
+  ["survival","stranded","survive","rescue","outbreak","storm","grit","escape","danger","disaster"],
+  ["horror","scary","zombie","vampire","ghost","terror","dark"],
+  ["period","history","historical","colonial","british","postwar","independence","war","samurai"],
+  ["class","wealthy","rich","poor","inequality","infiltrate","unemployed","power","struggle","caste","society"],
+  ["friendship","friend","friends","companionship","carer","childhood","mentor","unlikely"],
+  ["justice","legal","court","law","wrongly","jailed","false","accusation","truth","right","wrong","sues","moral"],
+  ["dream","ambition","goal","airline","passion","determination","rise","fight","inspire","inspirational"]
+];
 
 const FALLGEN=["Action","Adventure","Animation","Comedy","Crime","Documentary","Drama","Fantasy","History","Horror","Music","Mystery","Romance","Sci-Fi","Thriller","War","Western"];
 let s={seen:{},later:{},own:[],cache:{}};
@@ -93,123 +148,263 @@ try{Object.assign(s,JSON.parse(localStorage.getItem("reelpick2"))||{})}catch(e){
 try{
   const old=JSON.parse(localStorage.getItem("reelpick"));
   if(old){
-    BASE.forEach(m=>{
-      if(old.seen&&old.seen[m.t])s.seen[m.id]=1;
-      if(old.later&&old.later[m.t])s.later[m.id]=1;
+    BASE.forEach(m=&gt;{
+      if(old.seen&amp;&amp;old.seen[m.t])s.seen[m.id]=1;
     });
-    if(old.own)old.own.forEach(o=>{
+    if(old.own)old.own.forEach(o=&gt;{
       const id="u"+o.t;
-      if(!s.own.some(x=>x.id===id))s.own.push({id,t:o.t,g:o.g||"Drama"});
+      if(!s.own.some(x=&gt;x.id===id))s.own.push({id,t:o.t,g:o.g||"Drama"});
     });
   }
 }catch(e){}
 
-let tab="Suggest",mix=0,pages=1,L=[];
-const $=q=>document.querySelector(q);
-const save=()=>{try{localStorage.setItem("reelpick2",JSON.stringify(s))}catch(e){}};
-const TKEY=()=>localStorage.getItem("tmdb_key")||"";
-const OKEY=()=>localStorage.getItem("omdb_key")||"";
+let tab="Suggest",pages=1,L=[];
+const selectedLangs = new Set();
+const PAGE_SIZE=10;
+const $=q=&gt;document.querySelector(q);
+const save=()=&gt;{try{localStorage.setItem("reelpick2",JSON.stringify(s))}catch(e){}};
+const TKEY=()=&gt;localStorage.getItem("tmdb_key")||"";
+const OKEY=()=&gt;localStorage.getItem("omdb_key")||"";
 async function j(url){const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
-const all=()=>{
-  const map=new Map(BASE.map(m=>[m.id,m]));
-  Object.values(s.cache).forEach(m=>map.set(m.id,m));
-  s.own.forEach(m=>map.set(m.id,m));
+const all=()=&gt;{
+  const map=new Map(BASE.map(m=&gt;[m.id,m]));
+  Object.values(s.cache).forEach(m=&gt;map.set(m.id,m));
+  s.own.forEach(m=&gt;map.set(m.id,m));
   return [...map.values()];
 };
-const byId=id=>all().find(m=>m.id===id);
+const byId=id=&gt;all().find(m=&gt;m.id===id);
 (function(){
-  const ids=new Set(all().map(m=>m.id));
+  const ids=new Set(all().map(m=&gt;m.id));
   for(const k in s.seen)if(!ids.has(k))delete s.seen[k];
-  for(const k in s.later)if(!ids.has(k))delete s.later[k];
   save();
 })();
 
-const btn=(text,on,fn)=>{
+const btn=(text,on,fn)=&gt;{
   const b=document.createElement("button");
   b.type="button";b.textContent=text;b.setAttribute("aria-pressed",on);b.onclick=fn;
   return b;
 };
 
+const GENMAP={28:"Action",12:"Adventure",16:"Animation",35:"Comedy",80:"Crime",99:"Documentary",18:"Drama",10751:"Family",14:"Fantasy",36:"History",27:"Horror",10402:"Music",9648:"Mystery",10749:"Romance",878:"Sci-Fi",53:"Thriller",10752:"War",37:"Western"};
+
 function normT(m){
   return{
-    id:"t"+m.id,t:m.title,y:(m.release_date||"").slice(0,4),
-    g:(m.genre_ids||[]).map(i=>GENMAP[i]).filter(Boolean).join(", "),
-    r:m.vote_average?m.vote_average.toFixed(1):"",d:m.overview||"",
+    id:"t"+m.id,
+    t:m.title||m.original_title||"",
+    orig:m.original_title||"",
+    y:(m.release_date||"").slice(0,4),
+    l:CODE_LANG[m.original_language]||(m.original_language||"").toUpperCase(),
+    lCode:m.original_language||"",
+    g:(m.genre_ids||[]).map(i=&gt;GENMAP[i]).filter(Boolean).join(", "),
+    r:m.vote_average?m.vote_average.toFixed(1):"",
+    d:m.overview||"",
+    pop:Number(m.popularity)||0,
+    votes:Number(m.vote_count)||0,
     poster:m.poster_path?"https://image.tmdb.org/t/p/w92"+m.poster_path:"",
     imdb:m.imdb_id||""
   };
 }
-const GENMAP={28:"Action",12:"Adventure",16:"Animation",35:"Comedy",80:"Crime",99:"Documentary",18:"Drama",10751:"Family",14:"Fantasy",36:"History",27:"Horror",10402:"Music",9648:"Mystery",10749:"Romance",878:"Sci-Fi",53:"Thriller",10752:"War",37:"Western"};
 
-function buildSearchQueries(raw){
-  const words = raw.toLowerCase()
-    .replace(/[^\p{L}\p{N}\s'-]/gu, " ")
-    .split(/\s+/)
-    .map(w => w.trim())
-    .filter(Boolean);
-
-  const unique = [];
-  const add = q => {
-    q = q.trim().replace(/\s+/g, " ");
-    if(q && !unique.some(x => x.toLowerCase() === q.toLowerCase())) unique.push(q);
-  };
-
-  // Search the complete phrase first, then each word.
-  add(raw);
-  words.forEach(add);
-
-  // Add every two-word combination, including non-adjacent words.
-  for(let i=0; i<words.length; i++){
-    for(let j=i+1; j<words.length; j++){
-      add(words[i] + " " + words[j]);
-    }
-  }
-
-  // Keep API usage bounded for long search strings.
-  return unique.slice(0, 10);
+function getSelectedLangs(){
+  return [...selectedLangs];
 }
 
-function scoreMovie(movie, words, phrase){
-  const title = (movie.title || "").toLowerCase();
-  const original = (movie.original_title || "").toLowerCase();
-  const haystack = title + " " + original;
+function getSelectedLangCodes(){
+  return getSelectedLangs().map(name =&gt; LANG_CODE[name]).filter(Boolean);
+}
+
+function matchesSelectedLangs(movie){
+  if(selectedLangs.size === 0) return true;
+  const movieLang = (movie.l || "").toLowerCase();
+  if(movieLang &amp;&amp; [...selectedLangs].some(l =&gt; l.toLowerCase() === movieLang)) return true;
+  if(movie.lCode &amp;&amp; getSelectedLangCodes().includes(movie.lCode)) return true;
+  return false;
+}
+
+function updateLangLabel(){
+  const sel = getSelectedLangs();
+  const label = $("#lang-label");
+  if(!sel.length) label.textContent = "All languages";
+  else if(sel.length &lt;= 2) label.textContent = sel.join(", ");
+  else label.textContent = sel.length + " languages";
+}
+
+function initLangDropdown(){
+  const panel = $("#lang-panel");
+  panel.innerHTML = "";
+  Object.keys(LANG_CODE).forEach(name =&gt; {
+    const lbl = document.createElement("label");
+    lbl.className = "lang-opt";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.value = name;
+    cb.checked = selectedLangs.has(name);
+    cb.onchange = () =&gt; {
+      if(cb.checked) selectedLangs.add(name);
+      else selectedLangs.delete(name);
+      updateLangLabel();
+      if(tab === "Watched") render();
+      else load();
+    };
+    const span = document.createElement("span");
+    span.textContent = name;
+    lbl.appendChild(cb);
+    lbl.appendChild(span);
+    panel.appendChild(lbl);
+  });
+
+  const actions = document.createElement("div");
+  actions.className = "lang-actions";
+  const clearBtn = document.createElement("button");
+  clearBtn.type = "button";
+  clearBtn.textContent = "Clear";
+  clearBtn.onclick = () =&gt; {
+    selectedLangs.clear();
+    panel.querySelectorAll("input[type=checkbox]").forEach(cb =&gt; { cb.checked = false; });
+    updateLangLabel();
+    if(tab === "Watched") render();
+    else load();
+  };
+  actions.appendChild(clearBtn);
+  panel.appendChild(actions);
+
+  document.addEventListener("click", e =&gt; {
+    const dd = $("#lang-dd");
+    if(dd.open &amp;&amp; !dd.contains(e.target)) dd.open = false;
+  });
+}
+
+function tokenize(text){
+  return [...new Set(
+    String(text||"")
+      .toLowerCase()
+      .replace(/[^p{L}p{N}s'-]/gu," ")
+      .split(/s+/)
+      .map(w=&gt;w.trim())
+      .filter(w=&gt;w.length&gt;1 &amp;&amp; !STOP_WORDS.has(w))
+  )];
+}
+
+function expandSemanticTerms(tokens){
+  const direct = new Set(tokens);
+  const expanded = new Set();
+  for(const tok of tokens){
+    for(const cluster of THEME_CLUSTERS){
+      if(cluster.some(term =&gt; term === tok || (tok.length &gt; 3 &amp;&amp; (term.includes(tok) || tok.includes(term))))){
+        cluster.forEach(term =&gt; {
+          if(!direct.has(term)) expanded.add(term);
+        });
+      }
+    }
+  }
+  return { direct: [...direct], expanded: [...expanded] };
+}
+
+function inferThemes(movie){
+  const blob = ((movie.t||"")+" "+(movie.g||"")+" "+(movie.d||"")).toLowerCase();
+  const themes = new Set();
+  for(const cluster of THEME_CLUSTERS){
+    if(cluster.some(term =&gt; blob.includes(term))){
+      cluster.forEach(term =&gt; themes.add(term));
+    }
+  }
+  return [...themes].join(" ");
+}
+
+function scoreSemantic(movie, rawQuery){
+  const phrase = rawQuery.toLowerCase().replace(/s+/g," ").trim();
+  if(!phrase) return 0;
+
+  const tokens = tokenize(phrase);
+  const { direct, expanded } = expandSemanticTerms(tokens);
+
+  const title = ((movie.t||"")+" "+(movie.orig||"")).toLowerCase();
+  const genres = (movie.g||"").toLowerCase();
+  const plot = (movie.d||"").toLowerCase();
+  const lang = (movie.l||"").toLowerCase();
+  const themes = inferThemes(movie);
+
   let score = 0;
 
-  if(title === phrase || original === phrase) score += 100;
-  if(title.includes(phrase) || original.includes(phrase)) score += 45;
+  if(title.trim() === phrase) score += 120;
+  else if(title.includes(phrase)) score += 55;
+  if(plot.includes(phrase)) score += 30;
+  if(genres.includes(phrase)) score += 28;
 
-  const matched = words.filter(w => haystack.includes(w));
-  score += matched.length * 18;
-  if(words.length && matched.length === words.length) score += 35;
+  let titleHits = 0, plotHits = 0, genreHits = 0, themeHits = 0;
+  for(const w of direct){
+    if(title.includes(w)){ score += 28; titleHits++; }
+    if(genres.includes(w)){ score += 22; genreHits++; }
+    if(plot.includes(w)){ score += 14; plotHits++; }
+    if(themes.includes(w)){ score += 10; themeHits++; }
+    if(lang &amp;&amp; lang === w){ score += 16; }
+  }
 
-  // Use popularity and votes only as tie-breakers, not as the main relevance signal.
-  score += Math.min(Number(movie.popularity) || 0, 100) * 0.03;
-  score += Math.min(Number(movie.vote_count) || 0, 1000) * 0.002;
+  if(direct.length &gt; 0){
+    const covered = direct.filter(w =&gt;
+      title.includes(w) || genres.includes(w) || plot.includes(w) || themes.includes(w) || lang === w
+    ).length;
+    if(covered === direct.length) score += 32;
+    else score += covered * 6;
+  }
+
+  for(const term of expanded){
+    if(title.includes(term)) score += 10;
+    if(genres.includes(term)) score += 9;
+    if(plot.includes(term)) score += 7;
+    if(themes.includes(term)) score += 5;
+  }
+
+  const fieldsMatched = [titleHits&gt;0, genreHits&gt;0, plotHits&gt;0, themeHits&gt;0].filter(Boolean).length;
+  if(fieldsMatched &gt;= 2) score += fieldsMatched * 6;
+
+  if(score &gt; 0){
+    score += Math.min(Number(movie.pop)||0, 100) * 0.02;
+    score += Math.min(Number(movie.votes)||0, 1000) * 0.001;
+  }
+
   return score;
+}
+
+function buildSearchQueries(raw){
+  const words = tokenize(raw);
+  const { expanded } = expandSemanticTerms(words);
+  const unique = [];
+  const add = q =&gt; {
+    q = q.trim().replace(/s+/g," ");
+    if(q &amp;&amp; !unique.some(x =&gt; x.toLowerCase() === q.toLowerCase())) unique.push(q);
+  };
+
+  add(raw);
+  words.forEach(add);
+  for(let i=0;i&lt;words.length;i++){
+    for(let j=i+1;j&lt;words.length;j++){
+      add(words[i]+" "+words[j]);
+    }
+  }
+  expanded.slice(0,2).forEach(add);
+  return unique.slice(0,10);
 }
 
 async function getList(page){
   const q = $("#q").value.trim();
+  const langCodes = getSelectedLangCodes();
 
   if(TKEY()){
     const base = "https://api.themoviedb.org/3/";
     if(!q){
+      const langParam = langCodes.length ? "&amp;with_original_language="+encodeURIComponent(langCodes.join("|")) : "";
       const url = base + "discover/movie?api_key=" + TKEY() +
-        "&sort_by=popularity.desc&vote_count.gte=100&page=" + page;
+        "&amp;sort_by=popularity.desc&amp;vote_count.gte=100" + langParam + "&amp;page=" + page;
       const d = await j(url);
-      return d.results.map(normT);
+      return (d.results||[]).map(normT);
     }
 
-    const words = [...new Set(q.toLowerCase()
-      .replace(/[^\p{L}\p{N}\s'-]/gu, " ")
-      .split(/\s+/).filter(Boolean))];
     const queries = buildSearchQueries(q);
-
-    // Run phrase, single-word and word-pair searches together.
-    const batches = await Promise.all(queries.map(async term => {
+    const batches = await Promise.all(queries.map(async term =&gt; {
       const url = base + "search/movie?api_key=" + TKEY() +
-        "&query=" + encodeURIComponent(term) +
-        "&include_adult=false&page=" + page;
+        "&amp;query=" + encodeURIComponent(term) +
+        "&amp;include_adult=false&amp;page=" + page;
       try{
         const data = await j(url);
         return data.results || [];
@@ -219,26 +414,28 @@ async function getList(page){
     }));
 
     const byId = new Map();
-    batches.flat().forEach(movie => {
+    batches.flat().forEach(movie =&gt; {
       if(!movie || !movie.id) return;
+      if(langCodes.length &amp;&amp; !langCodes.includes(movie.original_language)) return;
       const previous = byId.get(movie.id);
-      if(!previous || (movie.vote_count || 0) > (previous.vote_count || 0)){
+      if(!previous || (movie.vote_count||0) &gt; (previous.vote_count||0)){
         byId.set(movie.id, movie);
       }
     });
 
-    const phrase = q.toLowerCase().replace(/\s+/g, " ").trim();
     return [...byId.values()]
-      .map(movie => ({movie, score:scoreMovie(movie, words, phrase)}))
-      .sort((a,b) => b.score-a.score)
-      .map(x => normT(x.movie));
+      .map(normT)
+      .map(movie =&gt; ({ movie, score: scoreSemantic(movie, q) }))
+      .filter(x =&gt; x.score &gt; 0)
+      .sort((a,b) =&gt; b.score - a.score)
+      .map(x =&gt; x.movie);
   }
 
-  if(OKEY() && q){
+  if(OKEY() &amp;&amp; q){
     const queries = buildSearchQueries(q);
-    const batches = await Promise.all(queries.map(async term => {
+    const batches = await Promise.all(queries.map(async term =&gt; {
       const url = "https://www.omdbapi.com/?apikey=" + OKEY() +
-        "&s=" + encodeURIComponent(term) + "&type=movie&page=" + page;
+        "&amp;s=" + encodeURIComponent(term) + "&amp;type=movie&amp;page=" + page;
       try{
         const data = await j(url);
         return data.Response === "False" ? [] : (data.Search || []);
@@ -248,154 +445,211 @@ async function getList(page){
     }));
 
     const byId = new Map();
-    batches.flat().forEach(m => {
-      if(m && m.imdbID && !byId.has(m.imdbID)) byId.set(m.imdbID,m);
+    batches.flat().forEach(m =&gt; {
+      if(m &amp;&amp; m.imdbID &amp;&amp; !byId.has(m.imdbID)) byId.set(m.imdbID, m);
     });
 
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return [...byId.values()].map(m => {
-      const title = (m.Title || "").toLowerCase();
-      const matches = words.filter(w => title.includes(w)).length;
-      const exact = title === q.toLowerCase() ? 100 : 0;
-      return {m,score:exact + matches*20};
-    }).sort((a,b)=>b.score-a.score).map(({m})=>({
-      id:"o"+m.imdbID,t:m.Title,y:(m.Year||"").slice(0,4),g:"",r:"",d:"",
-      poster:m.Poster&&m.Poster!=="N/A"?m.Poster:"",imdb:m.imdbID
-    }));
+    return [...byId.values()]
+      .map(m =&gt; ({
+        id:"o"+m.imdbID,
+        t:m.Title||"",
+        y:(m.Year||"").slice(0,4),
+        l:"",
+        g:"",
+        r:"",
+        d:"",
+        poster:m.Poster&amp;&amp;m.Poster!=="N/A"?m.Poster:"",
+        imdb:m.imdbID
+      }))
+      .map(movie =&gt; ({ movie, score: scoreSemantic(movie, q) }))
+      .filter(x =&gt; x.score &gt; 0)
+      .sort((a,b) =&gt; b.score - a.score)
+      .map(x =&gt; x.movie);
   }
+
+  let pool = BASE.filter(matchesSelectedLangs);
 
   if(q){
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return BASE.map(m => {
-      const title = m.t.toLowerCase();
-      const searchable = (m.t+" "+m.y+" "+m.l+" "+m.g+" "+m.d).toLowerCase();
-      const matched = words.filter(w => searchable.includes(w)).length;
-      const titleMatches = words.filter(w => title.includes(w)).length;
-      return {m,score:titleMatches*25+matched*8};
-    }).filter(x=>x.score>0)
-      .sort((a,b)=>b.score-a.score)
-      .map(x=>x.m);
+    return pool
+      .map(m =&gt; ({ m, score: scoreSemantic(m, q) }))
+      .filter(x =&gt; x.score &gt; 0)
+      .sort((a,b) =&gt; b.score - a.score)
+      .map(x =&gt; x.m);
   }
 
-  return BASE;
+  return pool;
 }
 
 async function load(){
   $("#list").textContent="Loading…";
   try{
-    L=await getList(1);pages=1;mix=0;render();
+    L=await getList(1);
+    pages=1;
+    render();
   }catch(e){
     $("#list").textContent="Couldn't reach the movie API ("+e.message+"). Check your API key or network.";
   }
 }
 
 function cardEl(m){
-  const d=document.createElement("div");d.className="m";
-  const row=document.createElement("div");row.className="mrow";
+  const el=document.createElement("article");
+  el.className="m";
+  const row=document.createElement("div");
+  row.className="mrow";
+
   if(m.poster){
-    const img=document.createElement("img");img.src=m.poster;img.alt="";img.loading="lazy";
-    img.onerror=()=>img.remove();row.append(img);
+    const img=document.createElement("img");
+    img.src=m.poster;img.alt=m.t+" poster";img.loading="lazy";
+    row.appendChild(img);
   }
-  const body=document.createElement("div");body.className="body";
-  const h=document.createElement("div");h.className="top";
-  const name=document.createElement("b");name.textContent=m.t;h.append(name);
-  const r=document.createElement("span");r.className="star";r.textContent=m.r?"★ "+m.r:"";h.append(r);
-  const i=document.createElement("small");i.textContent=[m.y,m.l,m.min?m.min+" min":""].filter(Boolean).join(" • ");
-  const p=document.createElement("p");p.textContent=m.d||"";
-  const tags=document.createElement("div");tags.className="tags";
-  (m.g||"").split(", ").filter(Boolean).forEach(x=>{
-    const c=document.createElement("span");c.textContent=x;tags.append(c);
+
+  const body=document.createElement("div");
+  body.className="body";
+
+  const top=document.createElement("div");
+  top.className="top";
+  const title=document.createElement("strong");
+  title.textContent=m.t+(m.y?" ("+m.y+")":"");
+  top.appendChild(title);
+  if(m.r){
+    const star=document.createElement("span");
+    star.className="star";star.textContent="★ "+m.r;
+    top.appendChild(star);
+  }
+  body.appendChild(top);
+
+  const meta=document.createElement("small");
+  meta.textContent=[m.l,m.min?m.min+" min":""].filter(Boolean).join(" · ");
+  if(meta.textContent) body.appendChild(meta);
+
+  if(m.g){
+    const tags=document.createElement("div");
+    tags.className="tags";
+    m.g.split(",").map(x=&gt;x.trim()).filter(Boolean).forEach(tag=&gt;{
+      const sp=document.createElement("span");
+      sp.textContent=tag;
+      tags.appendChild(sp);
+    });
+    body.appendChild(tags);
+  }
+
+  if(m.d){
+    const p=document.createElement("p");
+    p.textContent=m.d;
+    body.appendChild(p);
+  }
+
+  const seenBtn=btn(s.seen[m.id]?"Watched":"Mark watched",!!s.seen[m.id],()=&gt;{
+    s.cache[m.id]=m;
+    if(s.seen[m.id]) delete s.seen[m.id]; else s.seen[m.id]=1;
+    save();render();
   });
-  body.append(h,i,p,tags,
-    btn("✓ Watched",!!s.seen[m.id],()=>mark("seen","later",m.id)),
-    btn("＋ Unwatched",!!s.later[m.id],()=>mark("later","seen",m.id)));
-  row.append(body);d.append(row);return d;
+
+  body.appendChild(seenBtn);
+  row.appendChild(body);
+  el.appendChild(row);
+  return el;
 }
 
-function patch(el,m){
-  const r=el.querySelector(".star");if(r&&m.r)r.textContent="★ "+m.r;
-  const p=el.querySelector("p");if(p&&m.d)p.textContent=m.d;
-  const tags=el.querySelector(".tags");
-  if(tags&&m.g&&!tags.children.length)m.g.split(", ").forEach(x=>{
-    const c=document.createElement("span");c.textContent=x;tags.append(c);
-  });
-  if(m.poster&&!el.querySelector("img")){
-    const img=document.createElement("img");img.src=m.poster;img.alt="";
-    el.querySelector(".mrow").prepend(img);
+function getWatchedItems(){
+  const q = $("#q").value.trim();
+  let items = Object.keys(s.seen).map(byId).filter(Boolean).filter(matchesSelectedLangs);
+  if(q){
+    items = items
+      .map(m =&gt; ({ m, score: scoreSemantic(m, q) }))
+      .filter(x =&gt; x.score &gt; 0)
+      .sort((a,b) =&gt; b.score - a.score)
+      .map(x =&gt; x.m);
   }
-}
-
-async function enrich(m,el){
-  if((m.d&&m.r)||!OKEY())return;
-  try{
-    const d=m.imdb
-      ?await j("https://www.omdbapi.com/?apikey="+OKEY()+"&i="+m.imdb)
-      :await j("https://www.omdbapi.com/?apikey="+OKEY()+"&t="+encodeURIComponent(m.t)+"&y="+m.y);
-    if(d&&d.Response!=="False"){
-      if(!m.d&&d.Plot&&d.Plot!=="N/A")m.d=d.Plot;
-      if(!m.r&&d.imdbRating&&d.imdbRating!=="N/A")m.r=d.imdbRating;
-      if(!m.poster&&d.Poster&&d.Poster!=="N/A")m.poster=d.Poster;
-      if(!m.g&&d.Genre)m.g=d.Genre;
-      if(d.imdbID)m.imdb=d.imdbID;
-      if(s.seen[m.id]||s.later[m.id]){s.cache[m.id]=m;save()}
-      if(el.isConnected)patch(el,m);
-    }
-  }catch(e){}
+  return items;
 }
 
 function render(){
-  $("#tabs").replaceChildren(...["Suggest","Unwatched","Watched"].map(n=>
-    btn(n,tab===n,()=>{tab=n;mix=0;render();})
-  ));
-  let l;
-  if(tab==="Watched")l=all().filter(m=>s.seen[m.id]);
-  else if(tab==="Unwatched")l=all().filter(m=>s.later[m.id]);
-  else l=L.filter(m=>!s.seen[m.id]&&!s.later[m.id]).slice(mix*10,mix*10+10);
+  const tabsEl=$("#tabs");
+  tabsEl.innerHTML="";
+  ["Suggest","Watched"].forEach(name=&gt;{
+    tabsEl.appendChild(btn(name,tab===name,()=&gt;{
+      tab=name;
+      $("#q").placeholder = tab==="Watched"
+        ? "Search your watched movies…"
+        : "Search by title, plot, theme, or genre…";
+      render();
+    }));
+  });
 
-  $("#list").replaceChildren();
-  if(!l.length){
-    $("#list").textContent=tab==="Suggest"?"Nothing found. Try another search.":"Nothing here yet.";
+  const listEl=$("#list");
+  listEl.innerHTML="";
+  const items = tab==="Suggest" ? L : getWatchedItems();
+
+  if(!items.length){
+    listEl.textContent = tab==="Suggest"
+      ? "No matching movies found. Try another theme, plot keyword, or language."
+      : ($("#q").value.trim() || selectedLangs.size
+          ? "No watched movies match your search or language filter."
+          : "No watched movies yet.");
   }else{
-    l.forEach(m=>{const el=cardEl(m);$("#list").append(el);enrich(m,el);});
+    items.slice(0,tab==="Suggest"?pages*PAGE_SIZE:items.length).forEach(m=&gt;listEl.appendChild(cardEl(m)));
   }
-  $("#more").replaceChildren();
-  if(tab==="Suggest"&&L.length>10){
-    $("#more").append(btn("↻ More movies",false,more));
+
+  const moreEl=$("#more");
+  moreEl.innerHTML="";
+  if(tab==="Suggest" &amp;&amp; (L.length&gt;pages*PAGE_SIZE || TKEY())){
+    moreEl.appendChild(btn("Load more",false,async()=&gt;{
+      pages++;
+      if(L.length&lt;pages*PAGE_SIZE &amp;&amp; TKEY()){
+        try{
+          const extra=await getList(pages);
+          const seen=new Set(L.map(x=&gt;x.id));
+          extra.forEach(m=&gt;{if(!seen.has(m.id))L.push(m);});
+        }catch(e){}
+      }
+      render();
+    }));
   }
 }
 
-async function more(){
-  mix++;
-  if(mix*10>=L.length&&TKEY()&&pages<500){
-    try{
-      const extra=await getList(pages+1);
-      if(extra.length){pages++;L=L.concat(extra);}
-    }catch(e){mix--;}
-  }
-  render();
-}
-
-let tm;
-$("#q").addEventListener("input",()=>{
-  clearTimeout(tm);
-  tm=setTimeout(load,400);
-});
-$("#savekeys").onclick=()=>{
+$("#tk").value=TKEY();
+$("#ok").value=OKEY();
+$("#savekeys").onclick=()=&gt;{
   localStorage.setItem("tmdb_key",$("#tk").value.trim());
   localStorage.setItem("omdb_key",$("#ok").value.trim());
   load();
 };
-$("#g").append(...FALLGEN.map(g=>new Option(g)));
-$("#add").onsubmit=e=>{
+
+const gSel=$("#g");
+FALLGEN.forEach(g=&gt;{
+  const opt=document.createElement("option");
+  opt.value=g;opt.textContent=g;
+  gSel.appendChild(opt);
+});
+
+$("#add").onsubmit=e=&gt;{
   e.preventDefault();
-  const t=$("#t").value.trim();if(!t)return;
-  let m=s.own.find(x=>x.t.toLowerCase()===t.toLowerCase());
-  if(!m){m={id:"u"+t,t,g:$("#g").value};s.own.unshift(m);}
-  s.later[m.id]=1;delete s.seen[m.id];s.cache[m.id]=m;
-  $("#t").value="";tab="Unwatched";save();render();
+  const title=$("#t").value.trim();
+  if(!title) return;
+  const movie={id:"u"+Date.now(),t:title,l:getSelectedLangs()[0]||"",g:$("#g").value||"Drama",d:""};
+  s.own.push(movie);
+  s.seen[movie.id]=1;
+  save();
+  $("#t").value="";
+  tab="Watched";
+  $("#q").placeholder="Search your watched movies…";
+  render();
 };
-$("#tk").value=TKEY();$("#ok").value=OKEY();
+
+initLangDropdown();
+
+let timer;
+$("#q").oninput=()=&gt;{
+  clearTimeout(timer);
+  if(tab==="Watched"){
+    render();
+  }else{
+    timer=setTimeout(load,250);
+  }
+};
+
 load();
-</script>
-</body>
-</html>
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
